@@ -38,12 +38,15 @@
   <meta name="msapplication-TileColor" content="#0b1d3a">
 
   <!-- TailwindCSS -->
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+  <link href="/Ltava/lib/tailwind.min.css" rel="stylesheet"
+        onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css'">
 
   <!-- Vue 2 -->
-  <script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.js"></script>
+  <script src="/Ltava/lib/vue.min.js"></script>
+  <script>window.Vue || document.write('<script src="https://cdn.jsdelivr.net/npm/vue@2.7.16/dist/vue.min.js"><\/script>')</script>
   <!-- vue-the-mask -->
-  <script src="https://unpkg.com/vue-the-mask@0.11.1/dist/vue-the-mask.js"></script>
+  <script src="/Ltava/lib/vue-the-mask.js"></script>
+  <script>window.VueTheMask || document.write('<script src="https://unpkg.com/vue-the-mask@0.11.1/dist/vue-the-mask.js"><\/script>')</script>
 
   <style>
     /* ===== СОНЯЧНА ТЕМА — висококонтрастна, легко читається на сонці ===== */
@@ -417,61 +420,49 @@
     .install-btn { background: #16a34a; box-shadow: 0 2px 6px rgba(22,163,74,0.4); }
     body.dark .install-btn { background: #22c55e; box-shadow: 0 2px 6px rgba(34,197,94,0.5); }
 
-    /* ===== МОДАЛЬНЕ ВІКНО ІНСТРУКЦІЇ ===== */
-    .instructions-overlay {
-      position: fixed; inset: 0; z-index: 1000;
-      background: rgba(0,0,0,0.55);
-      display: flex; align-items: flex-end; justify-content: center;
+    /* ===== ВКЛАДКИ ===== */
+    .app-tabs { display:flex; border-bottom:2px solid var(--border); margin-bottom:8px; }
+    .app-tab {
+      flex:1; text-align:center; padding:11px 8px; font-weight:700; font-size:15px;
+      color:var(--text-dim); text-decoration:none;
+      border-bottom:3px solid transparent; margin-bottom:-2px;
     }
-    .instructions-modal {
-      width: 100%; max-width: 640px;
-      max-height: 88vh;
-      border-radius: 16px 16px 0 0;
-      display: flex; flex-direction: column;
-      overflow: hidden;
-      box-shadow: 0 -4px 24px rgba(0,0,0,0.35);
-    }
-    @media (min-width: 640px) {
-      .instructions-overlay { align-items: center; }
-      .instructions-modal   { border-radius: 16px; max-height: 85vh; }
-    }
-    .instructions-header {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 14px 16px; flex-shrink: 0;
-    }
-    .instructions-body {
-      padding: 14px 16px 24px; overflow-y: auto;
-    }
-    .instructions-body h3 {
-      font-size: 15px; font-weight: 700; margin: 18px 0 6px;
-      color: var(--text);
-    }
-    .instructions-body h3:first-of-type { margin-top: 4px; }
-    .instructions-body p { font-size: 14px; line-height: 1.5; margin: 0 0 6px; color: var(--text); }
-    .instructions-body .ins-lead { color: var(--text-dim); font-size: 13.5px; margin-bottom: 14px; }
-    .instructions-body ul { margin: 4px 0 6px 18px; padding: 0; }
-    .instructions-body li { font-size: 14px; line-height: 1.5; margin-bottom: 4px; color: var(--text); }
-    .instructions-body b { color: var(--text); }
+    .app-tab--active { color:var(--accent); border-bottom-color:var(--accent); }
+    [v-cloak] { display:none !important; }
   </style>
 </head>
 
 <body>
 
   <!-- Кореневий елемент Vue-додатку -->
-  <div id="app">
+  <!-- Повідомлення, якщо бібліотеки не завантажились -->
+  <div id="load-error" style="display:none; padding:20px; font-weight:700; font-size:16px; line-height:1.5;">
+    ⚠️ Не вдалося завантажити застосунок. Перевірте інтернет і
+    <a href="" onclick="location.reload();return false;" style="text-decoration:underline;">оновіть сторінку</a>.
+  </div>
+  <script>
+    window.addEventListener('load', function () {
+      if (typeof Vue === 'undefined' || typeof VueTheMask === 'undefined') {
+        document.getElementById('load-error').style.display = 'block';
+      }
+    });
+  </script>
+
+  <div id="app" v-cloak>
     <div class="mobile-container container max-w-xl mx-auto px-4 pt-4 pb-2 sm:rounded-xl sm:my-5 sm:shadow-lg" style="background:var(--surface)">
       <!-- Форма. @submit.prevent блокує стандартну відправку -->
       <form id="form" @submit.prevent>
         <div class="flex flex-col gap-1">
 
+          <!-- ВКЛАДКИ: ФОРМА / ДОВІДКА (звичайні посилання, працюють без Vue) -->
+          <nav class="app-tabs">
+            <a href="./" class="app-tab app-tab--active">📝 Форма</a>
+            <a href="help.html" class="app-tab">📖 Довідка</a>
+          </nav>
+
           <!-- КНОПКИ ОНОВЛЕННЯ ТА ІНСТРУКЦІЇ -->
           <div class="flex justify-between items-center mb-1">
             <div class="flex items-center gap-2">
-              <button
-                type="button"
-                @click="showInstructions = true"
-                class="instructions-btn"
-              ><span style="font-size:1.05rem;">❓</span> Довідка</button>
               <button
                 v-if="canShowInstall"
                 type="button"
@@ -1247,81 +1238,6 @@
         </div>
       </form>
     </div>
-
-    <!-- ===== МОДАЛЬНЕ ВІКНО: ІНСТРУКЦІЯ КОРИСТУВАЧА ===== -->
-    <div
-      v-if="showInstructions"
-      class="instructions-overlay"
-      @click.self="showInstructions = false"
-    >
-      <div class="instructions-modal" style="background:var(--surface); color:var(--text); border:1.5px solid var(--border);">
-        <div class="instructions-header" style="border-bottom:1.5px solid var(--border);">
-          <div class="font-bold text-lg">📖 Інструкція користувача</div>
-          <button
-            type="button"
-            @click="showInstructions = false"
-            style="background:transparent; border:none; font-size:1.4rem; cursor:pointer; opacity:0.6; line-height:1;"
-          >✕</button>
-        </div>
-
-        <div class="instructions-body">
-
-          <p class="ins-lead">Застосунок формує СМС-звіт про повітряну ціль у стандартизованому форматі для передачі на пункт управління (ПУ). Заповнюйте блоки згори вниз — форма сама показує лише ті поля, які потрібні для обраного результату.</p>
-
-          <h3>1. Блок «Хто»</h3>
-          <p>Оберіть <b>підрозділ</b>, впишіть <b>позивний</b> та додайте <b>засіб</b> (може бути декілька — кнопка «+»). Ці поля, а також Н.П. і область із блоку «Де/Коли», <b>зберігаються автоматично при кожній зміні</b> — окремо тиснути нічого не потрібно. Дані лишаються в пам'яті браузера й підставляться самі, коли ви відкриєте застосунок наступного разу.</p>
-
-          <h3>2. Блок «Де / Коли»</h3>
-          <p>Населений пункт, область, дата й час — час підставляється автоматично при завантаженні сторінки. Якщо форма відкрита давно і час застарів — скористайтесь кнопкою <b>«🎯 Наступна ціль»</b> внизу форми (див. пункт 7), вона оновить час миттєво, без перезавантаження сторінки.</p>
-
-          <h3>3. Блок «Результат» — головний вибір</h3>
-          <p>Від цієї кнопки залежить, які поля з'являться далі. Доки результат не обрано — решта форми прихована.</p>
-          <ul>
-            <li><b>не знищено</b> — по цілі відпрацювали, ціль не збита</li>
-            <li><b>ЗНИЩЕНО</b> — ціль знищено</li>
-            <li><b>не застосовувалась</b> — зброю не застосовували (ціль пролетіла повз, не виявлено тощо)</li>
-            <li><b>вибух</b> — зафіксовано вибух без прямого ураження засобом</li>
-          </ul>
-
-          <h3>4. Блок «Ціль»</h3>
-          <p><b>№ цілі</b> і <b>висота</b> — спільні для всіх результатів. Для <b>«не знищено»</b> і <b>«ЗНИЩЕНО»</b> висота <b>обов'язкова і не може дорівнювати нулю</b> — інакше звіт не скопіюється. Далі, залежно від обраного результату:</p>
-          <ul>
-            <li><b>не знищено / ЗНИЩЕНО</b> — заповніть «Опис» (А/К/Д, тип цілі, обставини).</li>
-            <li><b>не знищено</b> — додатково з'являється поле <b>«Причина незнищення:»</b> — вкажіть, чому ціль не вдалось збити (для «ЗНИЩЕНО» це поле не потрібне й не показується). Під полем є готова фраза-галочка <b>«Вийшов із зони ураження.»</b> — при виборі вона вставляється в поле причини, при знятті — прибирається.</li>
-            <li><b>не застосовувалась</b> — оберіть спосіб виявлення (акустично / візуально / не виявлено). Поле <b>«Причина незастосування:»</b> — обов'язкове до заповнення в будь-якому випадку. Якщо натиснути «не виявлено» — воно підставиться автоматично фразою «Візуально та акустично не виявлено», але текст можна доповнити чи змінити вручну. Нижче є готові фрази-галочки: <b>«Видимість обмежена.»</b>, <b>«Відео пошуку присутнє.»</b>, <b>«Візуально не виявлено.»</b>, <b>«Дані взяті з програми.»</b>, <b>«Поза зоною ураження.»</b> — при виборі кожна одразу вставляється в поле «Причина незастосування» (в кінець тексту, в цьому ж алфавітному порядку), а при знятті галочки — прибирається. Текст можна редагувати вручну.</li>
-            <li><b>вибух</b> — вкажіть кількість, місце та стан справ.</li>
-          </ul>
-
-          <h3>5. Блок «Розхід» — облік боєкомплекту</h3>
-          <p>З'являється для результатів «не знищено»/«ЗНИЩЕНО», якщо у блоці «Хто» обрано зброю. Форма поводиться по-різному залежно від типу зброї:</p>
-          <ul>
-            <li><b>Viktor MR-2 14.5, АК74 (5.45) або ДШК 12.7</b> — для них є фіксовані варіанти <b>стрічок</b>. Оберіть потрібну стрічку і впишіть <b>загальну кількість</b> витрачених набоїв для неї одним числом — розбивати по видах не потрібно.</li>
-            <li><b>Будь-яка інша зброя</b> — з'являється загальний блок «Розхід», де для <b>кожного виду набою окремо</b> потрібно додати рядок (кнопка «+»), обрати тип і вказати кількість саме цього виду.</li>
-          </ul>
-
-          <h3>6. Блок «Особовий склад»</h3>
-          <p>Заведіть <b>усіх бійців екіпажу</b> (кнопка «+» додає ще один рядок: звання + ПІБ). Чекбоксом <b>«БЧ»</b> позначте тих, хто саме перебував на бойовому чергуванні під час цієї події — у підсумковий текст СМС потраплять лише позначені «БЧ» бійці з заповненими званням і ПІБ; решта рядків просто ігноруються при формуванні тексту.</p>
-
-          <h3>7. Перегляд, копіювання та наступна ціль</h3>
-          <ul>
-            <li>Внизу форми — готовий текст СМС. Його можна відредагувати вручну прямо в полі перед відправкою.</li>
-            <li><b>«Скопіювати»</b> — копіює текст у буфер обміну (щоб вставити в месенджер).</li>
-            <li><b>«Поширити»</b> — відкриває системне меню «Поділитися» (якщо підтримується браузером).</li>
-            <li><b>«🎯 Наступна ціль»</b> — миттєво готує форму до нової цілі: скидає номер цілі, результат, А/К/Д/Н, розхід і причини, підставляє актуальний час — <b>але залишає</b> підрозділ, позивний, Н.П., область, засіб і склад (той самий екіпаж зазвичай працює по кількох цілях поспіль). Перезавантажувати сторінку для цього більше не потрібно.</li>
-          </ul>
-
-          <h3>💡 Поради</h3>
-          <ul>
-            <li>Поля, позначені червоною зірочкою <b style="color:#b91c1c">*</b>, обов'язкові. Висота, причина незнищення й причина незастосування стають обов'язковими лише для відповідного результату.</li>
-            <li>Поля, підсвічені кольором після заповнення, — це орієнтир, що дані збережено.</li>
-            <li>Смуга прогресу зверху форми показує, скільки полів ще залишилось заповнити.</li>
-            <li>🌙/☀️ у формі перемикає темну/світлу тему — обирайте зручнішу для очей вночі.</li>
-            <li>Якщо щось незрозуміло в конкретному полі — спробуйте його заповнити, форма підказує наступні кроки самим порядком блоків.</li>
-          </ul>
-
-        </div>
-      </div>
-    </div>
   </div>
 
   <!-- ЛОГІКА VUE -->
@@ -1334,7 +1250,6 @@
 
       data: {
         copySuccess: false,
-        showInstructions: false,
         installPrompt: null,
         isInstalled: false,
         isIos: false,
